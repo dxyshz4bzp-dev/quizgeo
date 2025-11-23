@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Quiz geograficzny</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { font-family: sans-serif; margin: 0; padding: 0; }
+    #map { height: 75vh; width: 100%; }
+    #controls { padding: 10px; text-align: center; position: relative; }
+    #score, #question { font-size: 18px; margin-bottom: 5px; }
+    #message { color: red; font-weight: bold; position: absolute; top: 35px; width: 100%; display: none; }
+    #restartBtn { font-size: 16px; padding: 10px 20px; margin-top: 5px; display:none; }
+  </style>
+</head>
+<body>
+<h2 style="text-align:center;">Quiz geograficzny</h2>
+<div id="controls">
+  <div id="score">Punkty: 0</div>
+  <div id="question">Ładowanie pytania...</div>
+  <div id="message"></div>
+  <button id="restartBtn">Rozpocznij ponownie</button>
+</div>
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const objects = [
+  // EUROPA
+  {name: "Półwysep Kolski", coords: [67.5, 37.0]},
+  {name: "Półwysep Jutlandzki", coords: [56.0, 10.0]},
+  {name: "Półwysep Bretoński", coords: [48.3, -3.5]},
+  {name: "Półwysep Iberyjski", coords: [40.0, -4.0]},
+  {name: "Peloponez (półwysep)", coords: [37.5, 22.5]},
+  {name: "Półwysep Krymski", coords: [45.3, 34.0]},
+  {name: "Alpy", coords: [46.8, 9.8]},
+  {name: "Pireneje", coords: [42.6, 0.7]},
+  {name: "Góry Betyckie", coords: [37.0, -3.0]},
+  {name: "Apeniny", coords: [43.0, 13.0]},
+  {name: "Góry Dynarskie", coords: [43.5, 17.0]},
+  {name: "Bałkany (góry)", coords: [43.0, 23.0]},
+  {name: "Karpaty", coords: [48.7, 24.0]},
+  {name: "Kaukaz", coords: [42.5, 44.0]},
+  {name: "Góry Skandynawskie", coords: [62.0, 9.0]},
+  {name: "Ural", coords: [61.0, 59.0]},
+  {name: "Kaledońskie", coords: [57.0, -4.0]},
+  {name: "Harz", coords: [51.8, 10.5]},
+  {name: "Masyw Centralny", coords: [45.5, 3.0]},
+  {name: "Wyżyna Wołyńska", coords: [50.0, 29.0]},
+  {name: "Wyżyna Lapońska", coords: [67.0, 22.0]},
+  {name: "Nizina Nadkaspijska", coords: [41.0, 49.0]},
+  {name: "Nizina Padańska", coords: [45.0, 11.0]},
+  {name: "Nizina Czarnomorska", coords: [44.5, 34.0]},
+
+  // AFRYKA
+  {name: "Atlas", coords: [31.0, -6.0]},
+  {name: "Góry Przylądkowe", coords: [-34.0, 18.5]},
+  {name: "Góry Smocze", coords: [-29.5, 29.5]},
+  {name: "Wyżyna Abisyńska", coords: [9.0, 39.0]},
+  {name: "Wyżyna Wschodnioafrykańska", coords: [-1.0, 36.0]},
+  {name: "Kotlina Czadu", coords: [13.0, 18.0]},
+  {name: "Kotlina Konga", coords: [-2.5, 15.0]},
+  {name: "Pustynia Sahara", coords: [22.0, 13.0]},
+  {name: "Pustynia Namib", coords: [-23.0, 15.0]},
+  {name: "Pustynia Kalahari", coords: [-24.0, 22.0]},
+  {name: "Półwysep Somalijski", coords: [3.0, 48.5]},
+  {name: "Kilimandżaro", coords: [-3.07, 37.35]},
+
+  // AZJA
+  {name: "Półwysep Czukocki", coords: [66.0, 170.0]},
+  {name: "Półwysep Kamczatka", coords: [56.0, 160.0]},
+  {name: "Półwysep Malajski", coords: [3.0, 101.0]},
+  {name: "Azja Mniejsza", coords: [39.0, 32.0]},
+  {name: "Taurus", coords: [37.5, 35.5]},
+  {name: "Kaukaz (Azja)", coords: [42.5, 44.5]},
+  {name: "Zagros", coords: [32.0, 50.0]},
+  {name: "Tien-Szan", coords: [41.0, 85.0]},
+  {name: "Kunlun", coords: [35.0, 90.0]},
+  {name: "Himalaje", coords: [28.0, 87.0]},
+  {name: "Jabłonowe", coords: [53.0, 136.0]},
+  {name: "Czerskiego", coords: [60.0, 128.0]},
+  {name: "Ural (Azja)", coords: [61.0, 59.0]},
+  {name: "Wyżyna Środkowosyberyjska", coords: [60.0, 95.0]},
+  {name: "Wyżyna Irańska", coords: [32.0, 53.0]},
+  {name: "Wyżyna Tybetańska", coords: [31.0, 90.0]},
+  {name: "Wyżyna Dekan", coords: [18.5, 77.0]},
+  {name: "Nizina Zachodniosyberyjska", coords: [60.0, 70.0]},
+  {name: "Nizina Mezopotamska", coords: [33.0, 45.0]},
+  {name: "Pustynia Ar-Rab al-Chali", coords: [20.0, 53.5]},
+  {name: "Pustynia Kyzył-kum", coords: [42.0, 64.0]},
+  {name: "Pustynia Takla Makan", coords: [39.0, 85.0]},
+  {name: "Pustynia Gobi", coords: [42.5, 103.0]},
+
+  // AMERYKA PÓŁNOCNA
+  {name: "Półwysep Labrador", coords: [57.0, -60.0]},
+  {name: "Półwysep Floryda", coords: [27.0, -81.0]},
+  {name: "Półwysep Jukatan", coords: [20.0, -89.0]},
+  {name: "Półwysep Kalifornijski", coords: [34.0, -120.0]},
+  {name: "Półwysep Alaska", coords: [60.0, -150.0]},
+  {name: "Appalachy", coords: [37.0, -81.0]},
+  {name: "Kordyliery", coords: [39.0, -110.0]},
+  {name: "Sierra Madre Zachodnia", coords: [22.0, -104.0]},
+  {name: "Wyżyna Meksykańska", coords: [23.0, -102.0]},
+  {name: "Wielkie Równiny", coords: [40.0, -100.0]},
+  {name: "Nizina Zatokowa", coords: [29.0, -90.0]},
+  {name: "Nizina Atlantycka", coords: [37.0, -75.0]},
+  {name: "Nizina Hudsona", coords: [44.0, -80.0]},
+
+  // AMERYKA POŁUDNIOWA
+  {name: "Andy", coords: [-23.0, -67.0]},
+  {name: "Wyżyna Gujańska", coords: [4.0, -60.0]},
+  {name: "Wyżyna Brazylijska", coords: [-10.0, -50.0]},
+  {name: "Wyżyna Patagońska", coords: [-45.0, -70.0]},
+  {name: "Nizina Amazonki", coords: [-3.0, -60.0]},
+  {name: "Nizina Orinoko", coords: [6.0, -66.0]},
+  {name: "Nizina La Platy", coords: [-35.0, -60.0]},
+  {name: "Pustynia Atacama", coords: [-24.0, -69.0]},
+
+  // AUSTRALIA I OCEANIA
+  {name: "Półwysep Ziemia Arnhema", coords: [-12.0, 136.0]},
+  {name: "Półwysep Jork", coords: [-12.5, 143.5]},
+  {name: "Wielkie Góry Wododziałowe", coords: [-24.0, 151.0]},
+  {name: "Wyżyna Kimberley", coords: [-18.0, 126.0]},
+  {name: "Wyżyna Barkley", coords: [-23.0, 136.0]},
+  {name: "Wielki Basen Artezyjski", coords: [-25.0, 135.0]},
+  {name: "Wielka Pustynia Piaszczysta", coords: [-23.0, 133.0]},
+  {name: "Wielka Pustynia Wiktorii", coords: [-28.0, 125.0]},
+  {name: "Pustynia Gibsona", coords: [-25.0, 127.0]}
+];
+
+let currentIndex = 0;
+let score = 0;
+let attempts = 0;
+const maxAttempts = 3;
+
+const scoreDisplay = document.getElementById('score');
+const questionDisplay = document.getElementById('question');
+const messageDisplay = document.getElementById('message');
+const restartBtn = document.getElementById('restartBtn');
+
+const map = L.map('map').setView([20, 0], 2);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+const markerLayer = L.layerGroup().addTo(map);
+objects.forEach(obj => {
+  obj.marker = L.circleMarker([obj.coords[0], obj.coords[1]], {
+    radius: 12,
+    color: 'blue',
+    fillColor: 'blue',
+    fillOpacity: 0.7
+  }).addTo(markerLayer);
+
+  obj.marker.on('click', function(){
+    if(obj.solved) return;
+    attempts++;
+
+    if(obj === objects[currentIndex]){
+      obj.marker.setStyle({color:'green', fillColor:'green'}).bindPopup(obj.name).openPopup();
+      score++;
+      scoreDisplay.textContent = `Punkty: ${score}`;
+      obj.solved = true;
+      nextQuestion();
+    } else {
+      messageDisplay.textContent = 'Źle kliknięto!';
+      messageDisplay.style.display = 'block';
+      setTimeout(() => { messageDisplay.style.display = 'none'; }, 1500);
+
+      if(attempts >= maxAttempts){
+        let correctObj = objects[currentIndex];
+        correctObj.marker.setStyle({color:'red', fillColor:'red'}).bindPopup(correctObj.name).openPopup();
+        nextQuestion();
+      }
+    }
+  });
+});
+
+function nextQuestion(){
+  attempts = 0;
+  currentIndex++;
+  if(currentIndex >= objects.length){
+    questionDisplay.textContent = `Quiz zakończony! Twój wynik: ${score}/${objects.length}`;
+    restartBtn.style.display = 'inline-block';
+  } else {
+    questionDisplay.textContent = `Znajdź na mapie: ${objects[currentIndex].name}`;
+  }
+}
+
+restartBtn.addEventListener('click', function(){
+  score = 0;
+  currentIndex = 0;
+  attempts = 0;
+  restartBtn.style.display = 'none';
+  scoreDisplay.textContent = `Punkty: ${score}`;
+  objects.forEach(obj => {
+    obj.marker.setStyle({color:'blue', fillColor:'blue'});
+    obj.solved = false;
+  });
+  questionDisplay.textContent = `Znajdź na mapie: ${objects[currentIndex].name}`;
+});
+
+questionDisplay.textContent = `Znajdź na mapie: ${objects[currentIndex].name}`;
+</script>
+</body>
+</html>
